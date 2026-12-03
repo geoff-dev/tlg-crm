@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { lockSeconds, postStaffAuth, readStoredSession, sessionFromLogin, sessionFromWhoami } from "./staffSession.js";
 
 /* ── Supabase config ── */
@@ -423,31 +423,8 @@ function ChangeOrders({ projectId, contactId, authUser }) {
   const approved = active.filter(o => o.status === "Approved").length;
   const stColors = { Estimated: { bg: "#E6F1FB", fg: "#0C447C" }, Pending: { bg: "#FAEEDA", fg: "#633806" }, Approved: { bg: "#EAF3DE", fg: "#173404" }, Declined: { bg: "#FCEBEB", fg: "#791F1F" } };
 
-  return (<div style={{ marginTop: 20 }}>
-    <SH>Change orders</SH>
-    {active.length > 0 && <div style={{ display: "flex", gap: 16, marginBottom: 12, fontSize: 13, color: "#6b6960" }}>
-      <span>{active.length} change order{active.length !== 1 ? "s" : ""}</span>
-      <span>{fmtC(totalEst)} estimated</span>
-      <span style={{ color: "#173404", fontWeight: 600 }}>{fmtC(totalApproved)} approved</span>
-      {active.length > 0 && <span>{approved}/{active.length} converted ({active.length > 0 ? Math.round((approved / active.length) * 100) : 0}%)</span>}
-    </div>}
-    {archived.length > 0 && <div onClick={function(){ setShowArchived(function(v){ return !v; }); }} style={{ fontSize: 12, fontWeight: 600, color: "#8a8780", cursor: "pointer", marginBottom: 8 }}>{showArchived ? "▾ Hide archived" : "▸ Show archived (" + archived.length + ")"}</div>}
-    {!loading && visible.map(co => (
-      <div key={co.id} onClick={() => startEdit(co)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #f0eeea", cursor: "pointer", fontSize: 13, opacity: co.archived_at ? 0.5 : 1 }} onMouseEnter={e => { e.currentTarget.style.background = "#f7f6f3"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 500 }}>{co.co_type || "Change order"}{co.description ? ` — ${co.description}` : ""}{co.archived_at ? <span style={{ marginLeft: 7, fontSize: 9, fontWeight: 700, color: "#8a8780", background: "#f0eeea", padding: "1px 6px", borderRadius: 4, textTransform: "uppercase", letterSpacing: ".04em" }}>Archived</span> : null}</div>
-          <div style={{ fontSize: 12, color: "#8a8780", marginTop: 2 }}>{co.date_estimated ? fmtD(co.date_estimated) : ""}{co.created_by ? ` · ${co.created_by}` : ""}</div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {co.estimate_amount && <span style={{ color: "#6b6960" }}>Est: {fmtC(co.estimate_amount)}</span>}
-          {co.sale_amount && co.status === "Approved" && <span style={{ fontWeight: 600 }}>Sold: {fmtC(co.sale_amount)}</span>}
-          <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 600, background: (stColors[co.status] || stColors.Estimated).bg, color: (stColors[co.status] || stColors.Estimated).fg }}>{co.status}</span>
-        </div>
-      </div>
-    ))}
-    {loading && <div style={{ padding: 12, color: "#b0ada6", fontSize: 13 }}>Loading...</div>}
-    {!showAdd && <button onClick={() => { resetForm(); setShowAdd(true); }} style={{ ...btnSec, marginTop: 8, fontSize: 12 }}>+ Add change order</button>}
-    {showAdd && <div style={{ background: "#f7f6f3", borderRadius: 10, padding: 16, marginTop: 10 }}>
+  const changeOrderCard = (
+    <div style={{ background: "#f7f6f3", borderRadius: 10, padding: 16, marginTop: 10 }}>
       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{editId ? "Edit change order" : "New change order"}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         <Field label="Type" half><select style={inpS} value={form.co_type} onChange={set("co_type")}><option value="">Select...</option>{CO_TYPES.map(t => <option key={t}>{t}</option>)}</select></Field>
@@ -465,7 +442,37 @@ function ChangeOrders({ projectId, contactId, authUser }) {
         <button onClick={resetForm} style={btnSec}>Cancel</button>
         <button onClick={handleSave} disabled={saving} style={btnP}>{saving ? "Saving..." : editId ? "Update" : "Add"}</button>
       </div>
+    </div>
+  );
+
+  return (<div style={{ marginTop: 20 }}>
+    <SH>Change orders</SH>
+    {active.length > 0 && <div style={{ display: "flex", gap: 16, marginBottom: 12, fontSize: 13, color: "#6b6960" }}>
+      <span>{active.length} change order{active.length !== 1 ? "s" : ""}</span>
+      <span>{fmtC(totalEst)} estimated</span>
+      <span style={{ color: "#173404", fontWeight: 600 }}>{fmtC(totalApproved)} approved</span>
+      {active.length > 0 && <span>{approved}/{active.length} converted ({active.length > 0 ? Math.round((approved / active.length) * 100) : 0}%)</span>}
     </div>}
+    {archived.length > 0 && <div onClick={function(){ setShowArchived(function(v){ return !v; }); }} style={{ fontSize: 12, fontWeight: 600, color: "#8a8780", cursor: "pointer", marginBottom: 8 }}>{showArchived ? "▾ Hide archived" : "▸ Show archived (" + archived.length + ")"}</div>}
+    {!loading && visible.map(co => (
+      <Fragment key={co.id}>
+        <div onClick={() => startEdit(co)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #f0eeea", cursor: "pointer", fontSize: 13, opacity: co.archived_at ? 0.5 : 1 }} onMouseEnter={e => { e.currentTarget.style.background = "#f7f6f3"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 500 }}>{co.co_type || "Change order"}{co.description ? ` — ${co.description}` : ""}{co.archived_at ? <span style={{ marginLeft: 7, fontSize: 9, fontWeight: 700, color: "#8a8780", background: "#f0eeea", padding: "1px 6px", borderRadius: 4, textTransform: "uppercase", letterSpacing: ".04em" }}>Archived</span> : null}</div>
+            <div style={{ fontSize: 12, color: "#8a8780", marginTop: 2 }}>{co.date_estimated ? fmtD(co.date_estimated) : ""}{co.created_by ? ` · ${co.created_by}` : ""}</div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {co.estimate_amount && <span style={{ color: "#6b6960" }}>Est: {fmtC(co.estimate_amount)}</span>}
+            {co.sale_amount && co.status === "Approved" && <span style={{ fontWeight: 600 }}>Sold: {fmtC(co.sale_amount)}</span>}
+            <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 600, background: (stColors[co.status] || stColors.Estimated).bg, color: (stColors[co.status] || stColors.Estimated).fg }}>{co.status}</span>
+          </div>
+        </div>
+        {editId === co.id && changeOrderCard}
+      </Fragment>
+    ))}
+    {loading && <div style={{ padding: 12, color: "#b0ada6", fontSize: 13 }}>Loading...</div>}
+    {!showAdd && <button onClick={() => { resetForm(); setShowAdd(true); }} style={{ ...btnSec, marginTop: 8, fontSize: 12 }}>+ Add change order</button>}
+    {showAdd && !editId && changeOrderCard}
   </div>);
 }
 
